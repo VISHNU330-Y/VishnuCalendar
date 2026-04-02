@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <div>
+        <button id="btn" onclick="page()" type="submit">info</button> 
+    </div>
+    <div id="data"></div>
+    <script>
+        let datainfo=document.getElementById("data")
+        function page(){
+            let xhr=new XMLHttpRequest;
+            xhr.open('GET','new.json',true)
+            xhr.send()
+            xhr.onload=function(){
+                let result=xhr.responseText;
+                result=JSON.parse(result)
+                let str=`<table border=2 ><tr>`
+                for(key in result){
+                    str=str+`<th>${key}</th>`
+                }
+                str=str+`</tr><tr>`
+                for(keys in result){
+                    str=str+`<td>${result[key]}</td>`
+                }
+                 str=str+`</tr></table>`
+                 datainfo.innerHTML=str 
+            }
+
+        }
+        // function page(){
+        //     let xhr= new XMLHttpRequest()
+        //     xhr.open('GET','info.txt',true)
+        //     xhr.send()
+        //     xhr.onload=function(){
+        //         datainfo.innerText=xhr.responseText;
+        //     }
+        // }
+    </script>
+</body>
+</html>

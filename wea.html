@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Weather App</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+</head>
+
+<body class="bg-light">
+  <div class="position-fixed top-0 start-0 w-100 h-100 z-n1">
+    <img id="bgImage"
+         src="background.png"
+         class="w-100 h-100 object-fit-cover"
+         alt="background" />
+  </div>
+
+  <div class="container mt-5">
+    <h2 class="text-center mb-4 text-white">🌦 Weather Finder</h2>
+    <div class="input-group mb-3">
+      <input type="text" id="cityInput" class="form-control" placeholder="Enter city name..." />
+      <button class="btn btn-primary" id="searchBtn">Search</button>
+    </div>
+    <div id="history" class="mb-3 text-white"></div>
+    <div id="loading" class="text-center d-none">
+      <div class="spinner-border text-light"></div>
+    </div>
+    <div id="result"></div>
+    <div id="hourly" class="d-flex gap-3 mt-3 flex-wrap"></div>
+  </div>
+
+<script>
+const API_KEY = "3e2801dc5349cee9ecc8e0c3bf5ed74a";
+
+const searchBtn = document.getElementById("searchBtn");
+const cityInput = document.getElementById("cityInput");
+const historyDiv = document.getElementById("history");
+window.onload = () => {
+  displayHistory();
+};
+cityInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") getWeather();
+});
+
+searchBtn.addEventListener("click", getWeather);
+function saveToHistory(city) {
+  let cities = JSON.parse(localStorage.getItem("cities")) || [];
+
+  if (!cities.includes(city)) {
+    cities.unshift(city);
+  }
+
+  cities = cities.slice(0, 5);
+  localStorage.setItem("cities", JSON.stringify(cities));
+}
+function displayHistory() {
+  let cities = JSON.parse(localStorage.getItem("cities")) || [];
+
+  if (cities.length === 0) {
+    historyDiv.innerHTML = "<p>No recent searches</p>";
+    return;
+  }
+
+  let html = "<strong>Recent Searches:</strong><br>";
+
+  cities.forEach(city => {
+    html += `
+      <button class="btn btn-sm btn-light m-1"
+              onclick="searchFromHistory('${city}')">
+        ${city}
+      </button>
+    `;
+  });
+
+  historyDiv.innerHTML = html;
+}
+function searchFromHistory(city) {
+  cityInput.value = city;
+  getWeather();
+}
+
+async function getWeather() {
+  const city = cityInput.value.trim();
+
+  if (!city) {
+    alert("Enter city name");
+    return;
+  }
+  saveToHistory(city);
+  displayHistory();
+  searchBtn.disabled = true;
+  document.getElementById("loading").classList.remove("d-none");
+  document.getElementById("result").innerHTML = "";
+  document.getElementById("hourly").innerHTML = "";
+
+  try {
+    const currentRes = await fetch(
+      `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${API_KEY}&units=metric`
+    );
+    const currentData = await currentRes.json();
+
+    if (currentData.cod !== 200) {
+      throw new Error("City not found");
+    }
+    const forecastRes = await fetch(
+      `https://api.openweathermap.org/data/2.5/forecast?q=${city}&appid=${API_KEY}&units=metric`
+    );
+    const forecastData = await forecastRes.json();
+    const condition = currentData.weather[0].main.toLowerCase();
+    let bgImage = "background.png";
+
+    if (condition.includes("clear")) bgImage = "clear.jpg";
+    else if (condition.includes("cloud")) bgImage = "cloudy.jpg";
+    else if (condition.includes("rain")) bgImage = "rainy.jpg";
+    else if (condition.includes("snow")) bgImage = "snow.jpg";
+    else if (condition.includes("thunder")) bgImage = "thunderstorm.jpg";
+
+    document.getElementById("bgImage").src = bgImage;
+    document.getElementById("result").innerHTML = `
+      <div class="card shadow bg-white bg-opacity-75">
+        <div class="card-body text-center">
+          <h4>${currentData.name}</h4>
+          <img src="https://openweathermap.org/img/wn/${currentData.weather[0].icon}@2x.png">
+          <p><strong>${currentData.main.temp}°C</strong></p>
+          <p>${currentData.weather[0].description}</p>
+          <p>Feels: ${currentData.main.feels_like}°C</p>
+          <p>Humidity: ${currentData.main.humidity}%</p>
+          <p>Wind: ${currentData.wind.speed} km/h</p>
+        </div>
+      </div>
+    `;
+
+    let hourlyHTML = "";
+    for (let i = 0; i < 6; i++) {
+      const item = forecastData.list[i];
+      hourlyHTML += `
+        <div class="card p-2 text-center bg-white bg-opacity-75">
+          <p>${item.dt_txt.split(" ")[1].slice(0, 5)}</p>
+          <p>${item.main.temp}°C</p>
+        </div>
+      `;
+    }
+
+    document.getElementById("hourly").innerHTML = hourlyHTML;
+
+  } catch (error) {
+    document.getElementById("result").innerHTML =
+      `<p class="text-danger text-center">${error.message}</p>`;
+  } finally {
+    searchBtn.disabled = false;
+    document.getElementById("loading").classList.add("d-none");
+  }
+}
+</script>
+</body>
+</html>
